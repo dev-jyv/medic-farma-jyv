@@ -1,0 +1,143 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [header]="patient() ? 'Editar paciente' : 'Nuevo paciente'"
+  styleClass="w-full max-w-3xl"
+>
+  <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="firstName">Nombre(s) *</label>
+      <input pInputText id="firstName" formControlName="firstName" />
+      @if (isInvalid('firstName')) {
+        <small class="text-red-600">Requerido</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="lastName">Apellidos *</label>
+      <input pInputText id="lastName" formControlName="lastName" />
+      @if (isInvalid('lastName')) {
+        <small class="text-red-600">Requerido</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="birthDate">Fecha de nacimiento *</label>
+      <p-datepicker
+        inputId="birthDate"
+        formControlName="birthDate"
+        dateFormat="dd/mm/yy"
+        [showIcon]="true"
+        [maxDate]="today"
+        [defaultDate]="defaultBirthDate"
+        styleClass="w-full"
+      />
+      @if (isInvalid('birthDate')) {
+        <small class="text-red-600">Requerida</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="sex">Sexo *</label>
+      <p-select
+        inputId="sex"
+        formControlName="sex"
+        [options]="sexOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="phone">Teléfono (10 dígitos)</label>
+      <input pInputText id="phone" formControlName="phone" inputmode="tel" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="email">Correo</label>
+      <input pInputText id="email" type="email" formControlName="email" />
+      @if (isInvalid('email')) {
+        <small class="text-red-600">Correo inválido</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="curp">CURP</label>
+      <input pInputText id="curp" formControlName="curp" maxlength="18" class="uppercase" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="bloodType">Tipo de sangre</label>
+      <p-select
+        inputId="bloodType"
+        formControlName="bloodType"
+        [options]="bloodTypes"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="Sin registrar"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label class="text-sm font-medium" for="allergies">Alergias</label>
+      <p-inputtags
+        inputId="allergies"
+        formControlName="allergies"
+        placeholder="Escribe y presiona Enter"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label class="text-sm font-medium" for="chronicConditions">Padecimientos crónicos</label>
+      <p-inputtags
+        inputId="chronicConditions"
+        formControlName="chronicConditions"
+        placeholder="Escribe y presiona Enter"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label class="text-sm font-medium" for="address">Domicilio</label>
+      <input pInputText id="address" formControlName="address" />
+    </div>
+
+    <fieldset class="grid gap-4 rounded-lg border border-surface-200 p-4 sm:col-span-2 sm:grid-cols-3">
+      <legend class="px-1 text-sm font-medium">Contacto de emergencia</legend>
+      <div class="flex flex-col gap-2">
+        <label class="text-sm" for="emergencyName">Nombre</label>
+        <input pInputText id="emergencyName" formControlName="emergencyName" />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label class="text-sm" for="emergencyPhone">Teléfono</label>
+        <input pInputText id="emergencyPhone" formControlName="emergencyPhone" inputmode="tel" />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label class="text-sm" for="emergencyRelationship">Parentesco</label>
+        <input pInputText id="emergencyRelationship" formControlName="emergencyRelationship" />
+      </div>
+    </fieldset>
+
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label class="text-sm font-medium" for="notes">Notas administrativas</label>
+      <textarea pTextarea id="notes" formControlName="notes" rows="3"></textarea>
+    </div>
+
+    <div class="flex justify-end gap-2 sm:col-span-2">
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [text]="true"
+        (onClick)="close()"
+      />
+      <p-button type="submit" label="Guardar" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

@@ -1,0 +1,90 @@
+<section class="flex flex-col gap-6">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold">Hola, {{ displayName() }}</h1>
+      <p class="text-sm text-surface-500">Resumen del día en el consultorio</p>
+    </div>
+    <div class="flex gap-2">
+      <p-button label="Agenda" icon="pi pi-calendar" routerLink="/agenda" [outlined]="true" />
+      <p-button label="Pacientes" icon="pi pi-users" routerLink="/pacientes" [outlined]="true" />
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
+  }
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-surface-200 bg-white p-4">
+      <p class="text-xs uppercase tracking-wide text-surface-500">Citas hoy</p>
+      @if (loading()) {
+        <p-skeleton width="3rem" height="2rem" styleClass="mt-2" />
+      } @else {
+        <p class="mt-1 text-3xl font-semibold">{{ today().length }}</p>
+      }
+    </div>
+    <div class="rounded-xl border border-surface-200 bg-white p-4">
+      <p class="text-xs uppercase tracking-wide text-surface-500">Por atender</p>
+      <p class="mt-1 text-3xl font-semibold text-primary-600">{{ pending().length }}</p>
+    </div>
+    <div class="rounded-xl border border-surface-200 bg-white p-4">
+      <p class="text-xs uppercase tracking-wide text-surface-500">Atendidas</p>
+      <p class="mt-1 text-3xl font-semibold">{{ attended().length }}</p>
+    </div>
+  </div>
+
+  @if (nextAppointment(); as next) {
+    <div class="rounded-xl border border-primary-200 bg-primary-50 p-4">
+      <p class="text-xs uppercase tracking-wide text-primary-700">Siguiente cita</p>
+      <p class="mt-1 text-lg font-semibold">
+        {{ next.startAt | date: 'HH:mm' }} · {{ next.patientName }}
+      </p>
+      @if (next.reason) {
+        <p class="text-sm text-surface-600">{{ next.reason }}</p>
+      }
+    </div>
+  }
+
+  <div class="rounded-xl border border-surface-200 bg-white">
+    <div class="border-b border-surface-200 px-4 py-3">
+      <h2 class="font-medium">Agenda de hoy</h2>
+    </div>
+
+    @if (loading()) {
+      <div class="flex flex-col gap-2 p-4">
+        <p-skeleton height="2rem" />
+        <p-skeleton height="2rem" />
+        <p-skeleton height="2rem" />
+      </div>
+    } @else if (today().length === 0) {
+      <p class="p-6 text-center text-sm text-surface-500">No hay citas agendadas para hoy.</p>
+    } @else {
+      <ul class="divide-y divide-surface-200">
+        @for (appointment of today(); track appointment.id) {
+          <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span class="w-16 text-sm font-medium">{{ appointment.startAt | date: 'HH:mm' }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">{{ appointment.patientName }}</span>
+              <span class="block truncate text-xs text-surface-500">
+                {{ appointment.doctorName }}{{ appointment.reason ? ' · ' + appointment.reason : '' }}
+              </span>
+            </span>
+            <p-tag
+              [value]="statusLabels[appointment.status]"
+              [severity]="statusSeverity[appointment.status]"
+            />
+            @if (canSeeRecords()) {
+              <p-button
+                icon="pi pi-folder-open"
+                severity="secondary"
+                [text]="true"
+                ariaLabel="Abrir expediente"
+                [routerLink]="['/pacientes', appointment.patientId]"
+              />
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

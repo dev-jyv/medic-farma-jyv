@@ -1,0 +1,129 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [header]="isReschedule ? 'Reagendar cita' : 'Nueva cita'"
+  styleClass="w-full max-w-2xl"
+>
+  <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="patient">Paciente *</label>
+      @if (isReschedule) {
+        <p class="rounded-lg bg-surface-100 px-3 py-2 text-sm">{{ appointment()!.patientName }}</p>
+      } @else if (fixedPatient(); as fixed) {
+        <p class="rounded-lg bg-surface-100 px-3 py-2 text-sm">{{ fixed.fullName }}</p>
+      } @else {
+        <p-autocomplete
+          inputId="patient"
+          formControlName="patient"
+          [suggestions]="patientSuggestions()"
+          optionLabel="fullName"
+          placeholder="Busca por nombre, folio o teléfono"
+          [forceSelection]="true"
+          (completeMethod)="searchPatients($event)"
+          styleClass="w-full"
+          [inputStyleClass]="'w-full'"
+        />
+      }
+    </div>
+
+    @if (!isReschedule && doctors().length) {
+      <div class="flex flex-col gap-2">
+        <label class="text-sm font-medium" for="doctorId">Doctor</label>
+        <p-select
+          inputId="doctorId"
+          formControlName="doctorId"
+          [options]="doctors()"
+          optionLabel="displayName"
+          optionValue="id"
+          styleClass="w-full"
+          (onChange)="loadSlots()"
+        />
+      </div>
+    }
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <label class="text-sm font-medium" for="date">Fecha *</label>
+        <p-datepicker
+          inputId="date"
+          formControlName="date"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [minDate]="minDate"
+          styleClass="w-full"
+          (onSelect)="loadSlots()"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-sm font-medium" for="durationMinutes">Duración *</label>
+        <p-select
+          inputId="durationMinutes"
+          formControlName="durationMinutes"
+          [options]="durationOptions"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full"
+          (onChange)="loadSlots()"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span class="text-sm font-medium">Horario disponible *</span>
+      @if (loadingSlots()) {
+        <p class="text-sm text-surface-500">Buscando horarios…</p>
+      } @else if (slots().length === 0) {
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          No quedan horarios libres ese día. Prueba con otra fecha o duración.
+        </p>
+      } @else {
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Horario disponible">
+          @for (slot of slots(); track slot.startAt.getTime()) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="form.controls.slot.value === slot"
+              class="rounded-lg border px-3 py-1.5 text-sm transition"
+              [class.border-primary-500]="form.controls.slot.value === slot"
+              [class.bg-primary-50]="form.controls.slot.value === slot"
+              [class.border-surface-300]="form.controls.slot.value !== slot"
+              (click)="form.controls.slot.setValue(slot)"
+            >
+              {{ slot.startAt | date: 'HH:mm' }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium" for="reason">Motivo</label>
+      <input pInputText id="reason" formControlName="reason" />
+    </div>
+
+    @if (!isReschedule) {
+      <div class="flex flex-col gap-2">
+        <label class="text-sm font-medium" for="notes">Notas para recepción</label>
+        <textarea pTextarea id="notes" formControlName="notes" rows="3"></textarea>
+      </div>
+    }
+
+    <div class="flex justify-end gap-2">
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [text]="true"
+        (onClick)="close()"
+      />
+      <p-button
+        type="submit"
+        [label]="isReschedule ? 'Reagendar' : 'Agendar'"
+        [loading]="saving()"
+      />
+    </div>
+  </form>
+</p-dialog>

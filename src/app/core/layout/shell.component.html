@@ -1,0 +1,93 @@
+<div class="flex min-h-screen bg-surface-50 dark:bg-surface-950">
+  <!-- Navegación fija en escritorio -->
+  <aside
+    class="hidden w-64 shrink-0 flex-col border-r border-surface-200 bg-white lg:flex dark:border-surface-800 dark:bg-surface-900"
+  >
+    <div class="flex items-center gap-2 px-5 py-5">
+      <i class="pi pi-heart-fill text-2xl text-primary-500" aria-hidden="true"></i>
+      <div>
+        <p class="text-base font-semibold leading-tight">Consultorio JyV</p>
+        <p class="text-xs text-surface-500">Expediente y agenda</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3" aria-label="Navegación principal">
+      <ul class="flex flex-col gap-1">
+        @for (item of navItems(); track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-200"
+              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-surface-700 transition hover:bg-surface-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-surface-200 dark:hover:bg-surface-800"
+            >
+              <i [class]="item.icon" aria-hidden="true"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header
+      class="flex items-center justify-between gap-3 border-b border-surface-200 bg-white px-4 py-3 dark:border-surface-800 dark:bg-surface-900"
+    >
+      <p-button
+        class="lg:hidden"
+        icon="pi pi-bars"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Abrir navegación"
+        (onClick)="mobileNavOpen.set(true)"
+      />
+
+      <div class="ml-auto flex items-center gap-3">
+        <div class="text-right leading-tight">
+          <p class="text-sm font-medium">{{ displayName() }}</p>
+          <p class="text-xs text-surface-500">{{ roleName() }}</p>
+        </div>
+        <p-menu #menu [model]="userMenu" [popup]="true" />
+        <p-button
+          icon="pi pi-user"
+          severity="secondary"
+          [rounded]="true"
+          [outlined]="true"
+          ariaLabel="Menú de usuario"
+          (onClick)="menu.toggle($event)"
+        />
+      </div>
+    </header>
+
+    <main class="min-w-0 flex-1 p-4 lg:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<p-drawer
+  [visible]="mobileNavOpen()"
+  (visibleChange)="mobileNavOpen.set($event)"
+  header="Consultorio JyV"
+  position="left"
+>
+  <nav aria-label="Navegación principal">
+    <ul class="flex flex-col gap-1">
+      @for (item of navItems(); track item.route) {
+        <li>
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="bg-primary-50 text-primary-700"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"
+            (click)="closeMobileNav()"
+          >
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+</p-drawer>
+
+<p-toast position="top-right" />
