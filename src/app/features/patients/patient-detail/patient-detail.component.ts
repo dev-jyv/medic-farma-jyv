@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -9,6 +18,7 @@ import { getApiErrorMessage } from '../../../core/api/api.utils';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   Appointment,
+  DoctorOption,
   MedicalRecord,
   Patient,
   PatientOverview,
@@ -41,7 +51,7 @@ import { PatientsService } from '../services/patients.service';
   templateUrl: './patient-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PatientDetailComponent implements OnInit {
+export class PatientDetailComponent {
   private readonly patients = inject(PatientsService);
   private readonly records = inject(MedicalRecordsService);
   private readonly appointmentsApi = inject(AppointmentsService);
@@ -53,6 +63,7 @@ export class PatientDetailComponent implements OnInit {
   readonly overview = signal<PatientOverview | null>(null);
   readonly timeline = signal<MedicalRecord[]>([]);
   readonly appointments = signal<Appointment[]>([]);
+  readonly doctors = signal<DoctorOption[]>([]);
   readonly loading = signal(true);
   readonly loadingTimeline = signal(false);
   readonly error = signal<string | null>(null);
@@ -72,12 +83,24 @@ export class PatientDetailComponent implements OnInit {
   readonly statusLabels = STATUS_LABELS;
   readonly statusSeverity = STATUS_SEVERITY;
 
-  ngOnInit(): void {
-    this.loadOverview();
-    if (this.canReadRecords()) {
-      this.loadTimeline();
-    }
-    this.loadAppointments();
+  constructor() {
+    // Navegar de un paciente a otro reutiliza el componente: la recarga cuelga
+    // del input de ruta, no de `ngOnInit`, que solo correría la primera vez.
+    effect(() => {
+      this.id();
+      this.loadOverview();
+      if (untracked(this.canReadRecords)) {
+        this.loadTimeline();
+      }
+      this.loadAppointments();
+    });
+
+    // Sin la lista, el selector de doctor del diálogo no se muestra y la cita
+    // quedaría a nombre de quien la agenda, aunque no sea el médico.
+    this.appointmentsApi.doctors().subscribe({
+      next: (doctors) => this.doctors.set(doctors),
+      error: () => this.doctors.set([]),
+    });
   }
 
   loadOverview(): void {

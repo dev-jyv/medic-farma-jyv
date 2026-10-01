@@ -4,9 +4,14 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:dev-cloud": "ng serve --configuration dev-cloud",
     "build": "ng build",
+    "build:dev-cloud": "ng build --configuration dev-cloud",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "deploy": "npm run deploy:prod",
+    "deploy:dev": "npm run build:dev-cloud && npx -y firebase-tools@latest deploy --only hosting:clinic --project dev",
+    "deploy:prod": "npm run build && npx -y firebase-tools@latest deploy --only hosting:clinic --project prod"
   },
   "private": true,
   "packageManager": "npm@12.0.1",

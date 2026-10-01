@@ -16,10 +16,10 @@ See [GOALS.md](GOALS.md) for product goals and [MEMORY.md](MEMORY.md) for the op
 npm start          # ng serve, localhost:4200
 npm run build      # production build to dist/farma-jyv-clinic
 npm run watch      # development build, watch mode
-npm test           # Vitest (no specs of its own yet)
+npm test           # Vitest — specs de api.utils y date.utils
 ```
 
-Working against real data needs the backend running: `npm run dev` in `backend-farma-jyv/functions` (port 3000). `src/environments/environment.ts` points there; `environment.production.ts` points at the deployed Function and is swapped in by `fileReplacements` in `angular.json`. Both files ship **placeholder Firebase credentials** — replace them with the real `farma-jyv` config before testing auth.
+Working against real data needs the backend running: `npm run dev` in `backend-farma-jyv/functions` (port 3000). `src/environments/environment.ts` points there; `environment.production.ts` points at the deployed Function and is swapped in by `fileReplacements` in `angular.json`. Both files use the Firebase web config of project `farma-jyv`. Production Hosting is `farma-jyv-clinic.web.app` (`npm run deploy`).
 
 ## Architecture
 
@@ -49,11 +49,13 @@ Same split as `farma-jyv-admin`, deliberately, so moving between the two repos c
 
 - A note's files are uploaded **after** the note exists, because the attachment endpoint needs the record id. `RecordFormComponent` queues the `File` objects client-side and, once the save succeeds, uploads them serially (`concatMap`) — the last emission is the document with every attachment listed.
 - Upload goes to `POST /v1/medical-records/:id/attachments` as `multipart/form-data` in the `file` field, and `Content-Type` is deliberately **not** set so the browser adds the boundary. Size is checked client-side (10 MB) only to save a doomed round trip; the backend enforces it.
-- Download URLs are requested when the user opens a file (`GET .../attachments/:attachmentId/url`), never stored: a persisted signed URL outlives the permission that granted it, and asking per file on every list render would hit Storage once per attachment.
+- Download URLs are requested when the user opens a file (`GET .../attachments/:attachmentId/url`), never stored: a persisted URL outlives the permission that granted it, and asking per file on every list render would hit Storage once per attachment. The backend signs them (v4, 15 min) in `getSignedFileUrl`, so a copied link stops working — that requires `roles/iam.serviceAccountTokenCreator` on the Function's service account.
+- A `prescription` note prints from `/receta/:id` (`PrescriptionPrintComponent`), a route deliberately outside `ShellComponent` so the print output carries no nav; the record list opens it in a new tab.
 
 ### Appointments
 
 - The calendar is FullCalendar 7. Three setup details are load-bearing: `import 'temporal-polyfill/global'` is the **first** line of `main.ts` (v7 runs on the Temporal API), a theme plugin (`@fullcalendar/angular/themes/classic`) must be in `plugins`, and the CSS (`skeleton.css` + theme + palette) is imported globally in `styles.css` because the calendar mounts its own DOM outside component style encapsulation. The Spanish locale comes from `fullcalendar/locales/es` — the `@fullcalendar/angular` subpath has no locale data.
+- The opening hours are **not** duplicated in the component: `GET /appointments/settings` returns the backend's `constants/clinic.ts` (time zone, blocks, default duration, slot grid, max range) and the calendar derives `businessHours` and the visible slot window from it. The service caches it with `shareReplay`; if the call fails the calendar renders without shading rather than painting invented hours.
 - `datesSet` drives loading: the visible range is what gets fetched from `GET /appointments/calendar`. FullCalendar's `end` is exclusive, so a day is subtracted before building the API range.
 - Booking never lets the user type a time: `AppointmentFormComponent` asks the backend for free slots (`GET /appointments/availability`) and renders them as a radio group. On a 409 (someone took the slot first) it reloads the slots instead of just showing the error.
 - Status changes go through `POST :id/status` and are limited to the transitions the backend allows; cancelling requires a reason and is confirmed first because it writes to the audit log.
@@ -81,3 +83,15 @@ Enforced in this codebase (same as `farma-jyv-admin`):
 - `TagSeverity` is a closed union (`'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contrast'`); type severity maps with it, not `string`.
 - Inside `fb.nonNullable.group({...})`, controls built with `this.fb.control<T>()` are still nullable. Use `this.fb.nonNullable.control<T>()` wherever the payload demands a value.
 - `p-table` hands rows to the template as `any`; resolve typed lookups (e.g. `Record<Union, string>` label maps) through a component method instead of indexing in the template.
+
+## Ambientes (emulador · dev · prod)
+
+| Comando | Configuración | Entorno | API / Auth |
+|---|---|---|---|
+| `npm start` | `development` (default, puerto 4300) | `environment.ts` | Emuladores: `http://127.0.0.1:5001/demo-farmajyv/us-central1/api/v1`, Auth en `127.0.0.1:9099` (`useEmulators: true`) |
+| `npm run start:dev-cloud` / `build:dev-cloud` | `dev-cloud` | `environment.dev-cloud.ts` | Proyecto `farma-jyv-dev` |
+| `npm run build` | `production` | `environment.production.ts` | Proyecto `farma-jyv` |
+
+- Local: levantar antes los emuladores del backend (`npm run serve` en `backend-farma-jyv/functions`). El proyecto `demo-farmajyv` es a propósito: con prefijo `demo-` los SDK de Firebase nunca tocan recursos reales. `AuthService` llama a `connectAuthEmulator` solo si `environment.useEmulators`.
+- `environment.dev-cloud.ts` usa la app web `famajyvPV-dev` de `farma-jyv-dev` (compartida por admin, clinic y pos).
+- Deploy siempre con proyecto explícito: `npm run deploy:dev` (target `clinic` → sitio `farma-jyv-dev-clinic`) y `npm run deploy:prod` (→ `farma-jyv-clinic`). `npm run deploy` queda como alias de `deploy:prod`. Alias y targets en `.firebaserc`.

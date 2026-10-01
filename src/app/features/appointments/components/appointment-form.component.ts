@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
@@ -68,6 +78,8 @@ export class AppointmentFormComponent {
   readonly patientSuggestions = signal<Patient[]>([]);
   readonly durationOptions = DURATION_OPTIONS;
   readonly minDate = new Date();
+  /** Duración por defecto del backend; el 30 es solo el respaldo si no responde. */
+  private readonly defaultDuration = signal(30);
 
   readonly form = this.fb.nonNullable.group({
     patient: this.fb.control<Patient | null>(null, [Validators.required]),
@@ -80,6 +92,11 @@ export class AppointmentFormComponent {
   });
 
   constructor() {
+    this.appointments.settings().subscribe({
+      next: (settings) => this.defaultDuration.set(settings.defaultDurationMinutes),
+      error: () => undefined,
+    });
+
     effect(() => {
       if (!this.visible()) {
         return;
@@ -89,15 +106,34 @@ export class AppointmentFormComponent {
 
       this.form.reset({
         patient: fixed ?? null,
-        doctorId: appointment?.doctorId ?? this.auth.profile()?.uid ?? null,
+        doctorId: appointment?.doctorId ?? untracked(() => this.defaultDoctorId()),
         date: appointment?.startAt ?? this.initialDate() ?? new Date(),
-        durationMinutes: appointment?.durationMinutes ?? 30,
+        // `untracked`: que llegue el horario del backend no debe re-ejecutar el
+        // efecto y borrar lo que el usuario ya escribió con el diálogo abierto.
+        durationMinutes: appointment?.durationMinutes ?? untracked(this.defaultDuration),
         slot: null,
         reason: appointment?.reason ?? '',
         notes: appointment?.notes ?? '',
       });
       this.loadSlots();
     });
+  }
+
+  /**
+   * El backend agenda a nombre del usuario actual cuando no se manda `doctorId`,
+   * así que recepción terminaría como "doctor" de la cita. Solo se preselecciona
+   * al usuario si de verdad está en la lista de doctores; si hay uno solo, ese.
+   */
+  private defaultDoctorId(): string | null {
+    const doctors = this.doctors();
+    const uid = this.auth.profile()?.uid ?? null;
+    if (uid && doctors.some((doctor) => doctor.id === uid)) {
+      return uid;
+    }
+    if (doctors.length === 1) {
+      return doctors[0].id;
+    }
+    return doctors.length === 0 ? uid : null;
   }
 
   close(): void {
@@ -186,8 +222,11 @@ export class AppointmentFormComponent {
           detail: getApiErrorMessage(error),
           life: 6000,
         });
-        // Un 409 significa que alguien más tomó el hueco: se refresca la lista.
-        this.loadSlots();
+        // Solo el 409 (alguien más tomó el hueco) invalida los horarios. Ante
+        // cualquier otro error se conservan: recargarlos borraría la selección.
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.loadSlots();
+        }
       },
     });
   }

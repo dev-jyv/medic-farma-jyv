@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { map, Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { toDate, toHttpParams, unwrapEntity, unwrapList } from '../../../core/api/api.utils';
 import {
@@ -9,6 +9,7 @@ import {
   AppointmentPayload,
   AppointmentStatus,
   Availability,
+  ClinicSettings,
   DoctorOption,
   ListResult,
   ReschedulePayload,
@@ -34,6 +35,7 @@ const mapAppointment = (raw: RawAppointment): Appointment => ({
 export class AppointmentsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/appointments`;
+  private settings$?: Observable<ClinicSettings>;
 
   list(filters: {
     patientId?: string;
@@ -59,6 +61,17 @@ export class AppointmentsService {
         params: toHttpParams({ from, to, doctorId }),
       })
       .pipe(map(unwrapEntity), map((items) => items.map(mapAppointment)));
+  }
+
+  /**
+   * Horario y parámetros de la agenda. Se cachea: son constantes del backend y
+   * el calendario los pide en cada navegación de rango.
+   */
+  settings(): Observable<ClinicSettings> {
+    this.settings$ ??= this.http
+      .get<ApiEnvelope<ClinicSettings>>(`${this.baseUrl}/settings`)
+      .pipe(map(unwrapEntity), shareReplay({ bufferSize: 1, refCount: false }));
+    return this.settings$;
   }
 
   doctors(): Observable<DoctorOption[]> {

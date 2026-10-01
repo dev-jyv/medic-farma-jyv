@@ -8,7 +8,8 @@ Contexto persistente de **FarmaJyV Consultorio** (`farma-jyv-clinic`) para retom
 - **Backend:** [backend-farma-jyv](../backend-farma-jyv) — NestJS sobre Cloud Function `api`, prefijo `/v1`. Proyecto Firebase `farma-jyv` (compartido con `farma-jyv-admin` y `farma-jyv-pos`).
 - **`@angular/fire` no se usa**: su última estable soporta Angular 20 y esta app no lee Firestore. Se usa el SDK web directo para autenticar.
 - **URLs de API:** dev `http://localhost:3000/v1` (`npm run dev` del backend), producción `https://us-central1-farma-jyv.cloudfunctions.net/api/v1`. Se cambian por `fileReplacements` de `angular.json`.
-- **Credenciales de Firebase en `src/environments/*` son de relleno** — sustituirlas antes de probar contra el backend.
+- **Hosting:** sitio `farma-jyv-clinic` → https://farma-jyv-clinic.web.app (`firebase.json` + `.firebaserc` → proyecto `farma-jyv`). Build a `dist/farma-jyv-clinic/browser`.
+- **Auth SDK:** misma web app del proyecto `farma-jyv` que admin/POS (credenciales reales en `src/environments/*`).
 
 ## Comandos
 
@@ -17,6 +18,7 @@ npm start          # ng serve en localhost:4200
 npm run build      # build de producción a dist/farma-jyv-clinic
 npm run watch      # build de desarrollo en watch
 npm test           # Vitest (sin especificaciones propias todavía)
+npm run deploy     # build + deploy Hosting → farma-jyv-clinic.web.app
 ```
 
 Para trabajar con datos reales hace falta el backend arriba: en `backend-farma-jyv/functions`, `npm run dev` (puerto 3000) o `npm run serve` (emuladores).
@@ -78,7 +80,6 @@ src/app/
 
 ## Pendientes conocidos
 
-- Credenciales de Firebase de relleno; falta `firebase.json` y script `deploy`.
 - Sin pruebas propias (Vitest configurado). Empezar por `api.utils.ts` y `date.utils.ts`.
 - El horario del consultorio está duplicado en `calendar.component.ts` (`businessHours`) y en `constants/clinic.ts` del backend. Si allá se vuelve configurable, exponerlo por API y consumirlo aquí.
 - `sizeBytes` de un adjunto llega en `0` si la nota se creó apuntando a un archivo ya subido por `/v1/uploads`; la subida directa a la nota sí lo trae.

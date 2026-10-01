@@ -28,6 +28,7 @@ import {
   ALLOWED_TRANSITIONS,
   Appointment,
   AppointmentStatus,
+  ClinicSettings,
   DoctorOption,
   STATUS_COLORS,
   STATUS_LABELS,
@@ -37,6 +38,17 @@ import { toYmd } from '../../../shared/utils/date.utils';
 import { RecordFormComponent } from '../../medical-records/components/record-form.component';
 import { AppointmentFormComponent } from '../components/appointment-form.component';
 import { AppointmentsService } from '../services/appointments.service';
+
+const toMinutes = (clock: string): number => {
+  const [hours, minutes] = clock.split(':').map(Number);
+  return hours * 60 + (minutes || 0);
+};
+
+const toClock = (minuteOfDay: number): string => {
+  const hours = Math.floor(minuteOfDay / 60);
+  const minutes = minuteOfDay % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
+};
 
 @Component({
   selector: 'app-calendar',
@@ -86,6 +98,36 @@ export class CalendarComponent implements OnInit {
   /** Rango visible del calendario; lo fija FullCalendar en cada navegación. */
   private range: { from: string; to: string } | null = null;
 
+  /** Horario publicado por el backend; `null` hasta que responde o si falla. */
+  readonly settings = signal<ClinicSettings | null>(null);
+
+  /**
+   * Bloques de atención en el formato de FullCalendar. Sin horario del backend
+   * se devuelve `[]`: preferible no pintar nada a pintar un horario inventado
+   * que contradiga al servidor al momento de agendar.
+   */
+  private readonly businessHours = computed(() =>
+    (this.settings()?.workingHours ?? []).map((block) => ({
+      daysOfWeek: [block.weekday],
+      startTime: block.startTime,
+      endTime: block.endTime,
+    })),
+  );
+
+  /** Franja visible: una hora de holgura a cada lado del horario de atención. */
+  private readonly slotWindow = computed(() => {
+    const blocks = this.settings()?.workingHours ?? [];
+    if (blocks.length === 0) {
+      return { min: '07:00:00', max: '22:00:00' };
+    }
+    const starts = blocks.map((block) => toMinutes(block.startTime));
+    const ends = blocks.map((block) => toMinutes(block.endTime));
+    return {
+      min: toClock(Math.max(0, Math.min(...starts) - 60)),
+      max: toClock(Math.min(24 * 60, Math.max(...ends) + 60)),
+    };
+  });
+
   readonly calendarOptions = computed<CalendarOptions>(() => ({
     plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme],
     initialView: 'timeGridWeek',
@@ -93,14 +135,10 @@ export class CalendarComponent implements OnInit {
     height: 'auto',
     firstDay: 1,
     nowIndicator: true,
-    slotMinTime: '08:00:00',
-    slotMaxTime: '21:00:00',
-    // El consultorio cierra domingo; el bloque se pinta como fuera de horario.
-    businessHours: [
-      { daysOfWeek: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '14:00' },
-      { daysOfWeek: [1, 2, 3, 4, 5], startTime: '16:00', endTime: '20:00' },
-      { daysOfWeek: [6], startTime: '09:00', endTime: '13:00' },
-    ],
+    slotMinTime: this.slotWindow().min,
+    slotMaxTime: this.slotWindow().max,
+    // Horario del backend: los días sin bloque (domingo) quedan fuera de horario.
+    businessHours: this.businessHours(),
     headerToolbar: {
       start: 'prev,next today',
       center: 'title',
@@ -122,6 +160,12 @@ export class CalendarComponent implements OnInit {
   }));
 
   ngOnInit(): void {
+    this.appointments.settings().subscribe({
+      next: (settings) => this.settings.set(settings),
+      // El calendario sigue siendo usable sin el sombreado del horario.
+      error: () => this.settings.set(null),
+    });
+
     this.appointments.doctors().subscribe({
       next: (doctors) => this.doctors.set(doctors),
       // Un doctor sin permiso de ver personal igual puede usar la agenda.

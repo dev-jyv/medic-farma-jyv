@@ -4,6 +4,7 @@ import { initializeApp } from 'firebase/app';
 import {
   Auth,
   browserLocalPersistence,
+  connectAuthEmulator,
   getAuth,
   onIdTokenChanged,
   setPersistence,
@@ -49,6 +50,9 @@ export class AuthService {
   constructor() {
     const app = initializeApp(environment.firebase);
     this.auth = getAuth(app);
+    if (environment.useEmulators) {
+      connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    }
 
     let resolveReady!: () => void;
     this.ready = new Promise<void>((resolve) => {

@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "target": "clinic",
+    "public": "dist/farma-jyv-clinic/browser",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}

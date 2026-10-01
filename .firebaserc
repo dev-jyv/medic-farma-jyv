@@ -1,0 +1,24 @@
+{
+  "projects": {
+    "default": "farma-jyv",
+    "prod": "farma-jyv",
+    "dev": "farma-jyv-dev"
+  },
+  "targets": {
+    "farma-jyv": {
+      "hosting": {
+        "clinic": [
+          "farma-jyv-clinic"
+        ]
+      }
+    },
+    "farma-jyv-dev": {
+      "hosting": {
+        "clinic": [
+          "farma-jyv-dev-clinic"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

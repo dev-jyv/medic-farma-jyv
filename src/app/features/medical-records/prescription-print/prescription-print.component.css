@@ -1,0 +1,16 @@
+/* La hoja se ve igual en pantalla que impresa; solo se retira el botón. */
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  .prescription-sheet {
+    max-width: none;
+    padding: 0;
+  }
+}
+
+@page {
+  size: letter;
+  margin: 18mm;
+}

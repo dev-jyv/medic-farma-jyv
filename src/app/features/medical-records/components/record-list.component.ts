@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -30,6 +31,7 @@ export class RecordListComponent {
   private readonly records = inject(MedicalRecordsService);
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
+  private readonly router = inject(Router);
 
   readonly items = input.required<MedicalRecord[]>();
   readonly canWrite = input(false);
@@ -63,6 +65,15 @@ export class RecordListComponent {
         });
       },
     });
+  }
+
+  /**
+   * La receta se imprime desde su propia hoja, fuera del shell. Pestaña nueva
+   * para no perder el expediente que el doctor tiene abierto.
+   */
+  printPrescription(record: MedicalRecord): void {
+    const url = this.router.serializeUrl(this.router.createUrlTree(['/receta', record.id]));
+    window.open(url, '_blank', 'noopener');
   }
 
   uploadTo(record: MedicalRecord, event: Event): void {

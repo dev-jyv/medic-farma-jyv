@@ -8,6 +8,18 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
+  /**
+   * Hoja de receta: fuera del shell para que se imprima sin menú ni cabecera.
+   * Se abre en pestaña nueva desde el expediente.
+   */
+  {
+    path: 'receta/:id',
+    canActivate: [authGuard, permissionGuard('medicalRecords', 'read')],
+    loadComponent: () =>
+      import('./features/medical-records/prescription-print/prescription-print.component').then(
+        (m) => m.PrescriptionPrintComponent,
+      ),
+  },
   {
     path: '',
     component: ShellComponent,

@@ -203,6 +203,7 @@
   <app-appointment-form
     [visible]="appointmentFormVisible()"
     [fixedPatient]="patient"
+    [doctors]="doctors()"
     (closed)="appointmentFormVisible.set(false)"
     (saved)="onAppointmentSaved()"
   />

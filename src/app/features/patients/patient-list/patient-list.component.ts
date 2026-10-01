@@ -57,10 +57,6 @@ export class PatientListComponent implements OnInit {
     return SEX_LABELS[sex];
   }
 
-  ngOnInit(): void {
-    this.load();
-  }
-
   load(): void {
     this.loading.set(true);
     this.error.set(null);
@@ -84,7 +80,11 @@ export class PatientListComponent implements OnInit {
       });
   }
 
-  /** La tabla pagina en el servidor: cada cambio de página es una llamada nueva. */
+  /**
+   * La tabla pagina en el servidor: cada cambio de página es una llamada nueva.
+   * También dispara la carga inicial — `p-table` con `[lazy]` emite este evento
+   * al montarse, así que un `ngOnInit` que llamara a `load()` duplicaría el GET.
+   */
   onLazyLoad(event: TableLazyLoadEvent): void {
     const limit = event.rows ?? this.limit();
     this.limit.set(limit);

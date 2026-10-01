@@ -53,6 +53,27 @@ export interface Availability {
   slots: AvailabilitySlot[];
 }
 
+/** Bloque de atención tal como lo publica `GET /appointments/settings`; `weekday` 0 = domingo. */
+export interface WorkingHourBlock {
+  weekday: number;
+  /** `HH:mm` local del consultorio. */
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Parámetros de operación del consultorio. Vienen del backend
+ * (`constants/clinic.ts`) para que el calendario no mantenga una segunda copia
+ * del horario que se desincroniza en cuanto cambia el del servidor.
+ */
+export interface ClinicSettings {
+  timeZone: string;
+  defaultDurationMinutes: number;
+  slotGridMinutes: number;
+  maxCalendarRangeDays: number;
+  workingHours: WorkingHourBlock[];
+}
+
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   scheduled: 'Agendada',
   confirmed: 'Confirmada',

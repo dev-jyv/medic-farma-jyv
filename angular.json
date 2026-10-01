@@ -54,18 +54,35 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "dev-cloud": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.dev-cloud.ts"
+                }
+              ],
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4300
+          },
           "configurations": {
             "production": {
               "buildTarget": "farma-jyv-clinic:build:production"
             },
             "development": {
               "buildTarget": "farma-jyv-clinic:build:development"
+            },
+            "dev-cloud": {
+              "buildTarget": "farma-jyv-clinic:build:dev-cloud"
             }
           },
           "defaultConfiguration": "development"

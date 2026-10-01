@@ -21,6 +21,16 @@
           </div>
 
           <div class="flex items-center gap-1">
+            @if (record.type === 'prescription') {
+              <p-button
+                icon="pi pi-print"
+                severity="secondary"
+                [text]="true"
+                label="Imprimir"
+                ariaLabel="Imprimir receta"
+                (onClick)="printPrescription(record)"
+              />
+            }
             @if (canWrite()) {
               <label
                 class="cursor-pointer rounded-md px-2 py-1 text-sm text-primary-700 hover:bg-primary-50"
