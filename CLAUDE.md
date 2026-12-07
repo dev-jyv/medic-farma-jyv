@@ -25,6 +25,8 @@ Antes de **cada** commit, y antes de abrir o actualizar un PR:
 
 Un PR se fusiona solo con las dos revisiones hechas, sin hallazgos pendientes y con CI en verde.
 
+**Modern Web Guidance.** El plugin oficial de Chrome está habilitado en `.claude/settings.json` (`modern-web-guidance@claude-plugins-official`). Al tocar UI, layout, scroll, animaciones, rendimiento o Web APIs, sigue sus guías: APIs nativas del navegador antes que dependencias nuevas, con objetivo Baseline *Widely available*.
+
 ## Commands
 
 ```bash
