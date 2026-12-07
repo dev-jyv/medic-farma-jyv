@@ -10,6 +10,21 @@ FarmaJyV Consultorio: web app for the medical practice attached to the JyV pharm
 
 See [GOALS.md](GOALS.md) for product goals and [MEMORY.md](MEMORY.md) for the operational fact sheet (versions, endpoints, pending work) — keep both current when scope or architecture shifts.
 
+## Revisión obligatoria antes de cada commit
+
+Aplica a todo el ecosistema FarmaJyV: backend, POS, admin y clínica.
+
+Antes de **cada** commit, y antes de abrir o actualizar un PR:
+
+1. Corre `/code-review high` sobre el diff. Corrige los hallazgos reales; si descartas uno, di por qué.
+2. Corre `/security-audit` en modo revisión enfocada sobre el mismo diff, no la auditoría completa del repo. Corrige lo que encuentre.
+3. En la descripción del PR, agrega una sección **«Revisión»** con:
+   - lo que dio cada herramienta;
+   - lo que se corrigió y lo que se descartó, con su razón;
+   - «sin hallazgos» cuando no hubo.
+
+Un PR se fusiona solo con las dos revisiones hechas, sin hallazgos pendientes y con CI en verde.
+
 ## Commands
 
 ```bash
